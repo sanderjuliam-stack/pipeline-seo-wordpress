@@ -200,7 +200,7 @@ class ContentAnalyzer:
                 if resposta_limpa.startswith("json"):
                     resposta_limpa = resposta_limpa[4:].strip()
 
-            return json.loads(resposta_limpa)
+            return json.loads(resposta_limpa, strict = False)
             
         except Exception as e:
             print(f"❌ Erro ao chamar a API ou ao converter o JSON: {e}")

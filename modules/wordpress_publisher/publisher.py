@@ -52,7 +52,8 @@ class WordPressPublisher:
         link_botao = input("URL do botão: ").strip()
         
         # Upload da Capa
-        caminho_thumb = os.path.join(config.PASTA_REPOSITORIO_THUMBS, nome_imagem)
+        caminho_thumb_sujo = os.path.join(config.PASTA_REPOSITORIO_THUMBS, nome_imagem)
+        caminho_thumb = os.path.normpath(caminho_thumb_sujo)
         id_thumb, _ = self._enviar_imagem_wp(caminho_thumb, f"Capa: {titulo}")
         if not id_thumb:
             print("❌ Cancelando envio: Imagem de destaque obrigatória.")
