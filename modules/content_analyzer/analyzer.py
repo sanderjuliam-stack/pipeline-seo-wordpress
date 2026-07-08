@@ -32,6 +32,15 @@ class ContentAnalyzer:
         else:
             print("🤖 [MODO AVIAO] Mock ativo. Retornos locais configurados de forma estatica.")
 
+    def ler_texto_multilinha(self):
+        linhas = []
+        while True:
+            linha = input()
+            if linha.strip().upper() == "FIM":
+                break
+            linhas.append(linha)
+        return "\n".join(linhas)
+
     def _extrair_texto_pdf(self, caminho_pdf: str) -> str:
         """Le um arquivo PDF local e extrai todo o texto contido nele."""
         print(f"📄 [PYPDF] Extraindo texto de: {os.path.basename(caminho_pdf)}...")
@@ -117,6 +126,18 @@ class ContentAnalyzer:
         except Exception as e:
             print(f"⚠️ Nao foi possivel recolher amostras de formatacao dos outros PDFs: {e}")
 
+        print("=" * 60)
+        print("📌 CAPTURA DE CONTEÚDO DO EDITAL")
+        print("=" * 60)
+
+        print(
+        "👉 Cole o conteúdo de Português do Edital abaixo.\n"
+        "   (Quando terminar de colar, pressione ENTER, digite FIM em uma linha vazia e pressione ENTER novamente):\n"
+        )
+
+        texto_edital = self.ler_texto_multilinha()
+        print(f"\n✅ Conteúdo do edital capturado com sucesso!\n")
+
         # 3. Construcao do Prompt Hibrido (Conteudo factual vs. Estilo visual)
         prompt = (
             "Voce e um copywriter de alto nivel, especialista em SEO e redacao para blogs focados na venda de cursos e materiais para concursos publicos.\n"
@@ -132,57 +153,58 @@ class ContentAnalyzer:
                 "----------------------------------------------------------------------------------\n\n"
             )
 
-        prompt += (
-            "--- INFORMACOES REAIS DO ARTIGO (Sua unica fonte de dados factuais) ---\n"
-            "Crie o seu artigo usando unicamente os dados extraidos deste bloco. Se nao estiver aqui, nao invente:\n"
-            f"{texto_principal}\n"
-            "------------------------------------------------------------------------\n\n"
-            
-            "Você é um redator de SEO especialista em conversão e marketing educacional para concursos públicos. \n"
-            "Sua tarefa é escrever um artigo de blog altamente engajador, persuasivo e visualmente rico sobre o tema solicitado.\n\n"
-            "Para garantir que o artigo seja visualmente atraente no WordPress, você DEVE estruturar o conteúdo obrigatoriamente usando as seguintes regras de HTML:\n\n"
-            "1. TÍTULOS E SUBTÍTULOS (SEO):\n"
-            "   - Nunca use Markdown (como # ou ##). Use tags HTML para os títulos: <h2> para os títulos principais das seções e <h3> para tópicos internos.\n"
-            "   - Aplique uma cor elegante aos títulos, por exemplo: <h2 style=\"color: #1E3A8A; margin-top: 30px;\">Título da Seção</h2>.\n\n"
-            "2. LISTAS ORGANIZADAS:\n"
-            "   - Sempre que explicar passos, dicas ou requisitos, utilize listas ordenadas (<ol><li>) ou listas com marcadores (<ul><li>).\n"
-            "   - Estilize as listas com um pouco de espaçamento: <li style=\"margin-bottom: 8px;\">Texto</li>.\n\n"
+        prompt = (
+          "--- INFORMACOES REAIS DO ARTIGO (Sua unica fonte de dados factuais) ---\n"
+          "Crie o seu artigo usando unicamente os dados extraidos deste bloco. Se nao estiver aqui, nao invente:\n"
+           f"{texto_principal}\n"
+           "------------------------------------------------------------------------\n\n"
+    
+            "--- CONTEÚDO PROGRAMÁTICO DO EDITAL (Para a seção didática) ---\n"
+           "Incorpore e estruture didaticamente os tópicos deste edital no corpo do artigo:\n"
+          f"{texto_edital}\n"
+          "------------------------------------------------------------------------\n\n"
+    
+           "Você é um redator de SEO especialista em conversão, marketing educacional e professor experiente de preparação para concursos públicos. \n"
+          "Sua tarefa é escrever um artigo de blog altamente engajador, persuasivo e transformar o conteúdo bruto do edital fornecido acima em uma sequência didática excelente.\n\n"
+    
+          "Para garantir que o artigo seja visualmente atraente no WordPress, você DEVE estruturar o conteúdo obrigatoriamente usando as seguintes regras de HTML:\n\n"
+    
+         "1. TÍTULOS E SUBTÍTULOS (SEO & IDENTIDADE):\n"
+          "   - Nunca use Markdown (como # ou ##). Use tags HTML para os títulos: <h2> para as seções principais do edital e <h3> para tópicos internos.\n"
+          "   - Aplique a cor oficial bordeaux da marca rigorosamente em todos os <h2> e <h3>, exatamente assim:\n"
+          "     <h2 style=\"color: #800020; margin-top: 30px;\">Título da Seção</h2>\n\n"
+    
+          "2. LISTAS ORGANIZADAS:\n"
+          "   - Sempre que explicar passos, dicas ou os subtopicos do edital, utilize listas ordenadas (<ol><li>) ou com marcadores (<ul><li>).\n"
+    "   - Estilize as listas com espaçamento: <li style=\"margin-bottom: 8px;\">Texto</li>.\n\n"
+    
             "3. TABELAS (QUADROS INFORMATIVOS):\n"
-            "   - Sempre crie pelo menos uma tabela (quadro informativo de resumo) para dados cruciais como: cronograma, matérias que mais caem, distribuição de vagas ou salários.\n"
-            "   - Use uma estrutura HTML limpa e bonita com bordas suaves e cabeçalho destacado. Exemplo de estilo:\n"
+            "   - Crie pelo menos uma tabela de resumo para dados cruciais (cronograma, vagas, salários ou peso das matérias).\n"
+            "   - Use o estilo:\n"
             "     <table style=\"width: 100%; border-collapse: collapse; margin: 25px 0;\">\n"
-            "       <thead>\n"
-            "         <tr style=\"background-color: #F3F4F6; text-align: left;\">\n"
-            "           <th style=\"padding: 12px; border-bottom: 2px solid #E5E7EB; font-weight: bold;\">Coluna 1</th>\n"
-            "           <th style=\"padding: 12px; border-bottom: 2px solid #E5E7EB; font-weight: bold;\">Coluna 2</th>\n"
-            "         </tr>\n"
-            "       </thead>\n"
-            "       <tbody>\n"
-            "         <tr>\n"
-            "           <td style=\"padding: 12px; border-bottom: 1px solid #E5E7EB;\">Dado 1</td>\n"
-            "           <td style=\"padding: 12px; border-bottom: 1px solid #E5E7EB;\">Dado 2</td>\n"
-            "         </tr>\n"
-            "       </tbody>\n"
+            "       <thead><tr style=\"background-color: #F3F4F6; text-align: left;\"><th style=\"padding: 12px; border-bottom: 2px solid #E5E7EB; font-weight: bold;\">Coluna</th></tr></thead>\n"
+            "       <tbody><tr><td style=\"padding: 12px; border-bottom: 1px solid #E5E7EB;\">Dado</td></tr></tbody>\n"
             "     </table>\n\n"
-            "4. CAIXAS DE DESTAQUE (CALLOUTS / BLOCOS DE ATENÇÃO):\n"
-            "   - Para dicas de ouro ou alertas cruciais, use blocos destacados com fundo colorido sutil e borda lateral. Exemplo:\n"
+            
+            "4. CAIXAS DE DESTAQUE (CALLOUTS):\n"
+            "   - Para dicas de ouro sobre o edital ou alertas das bancas, use:\n"
             "     <div style=\"background-color: #FEF3C7; border-left: 4px solid #F59E0B; padding: 15px; margin: 20px 0; border-radius: 4px;\">\n"
-            "       <strong>⚠️ Atenção:</strong> Insira aqui uma dica crucial de estudo!\n"
+            "       <strong>⚠️ Dica de Professor:</strong> Insira aqui o bizu de estudo!\n"
             "     </div>\n\n"
-            "5. TEXTO EM NEGRITO E PARÁGRAFOS:\n"
-            "   - Destaque termos importantes usando <strong>termo importante</strong> para melhorar a leitura dinâmica.\n"
-            "   - Divida o texto em parágrafos curtos (máximo 4 linhas por parágrafo) para não cansar o leitor.\n\n"
-            "6. RESTRIÇÃO CRÍTICA:\n"
-            "   - Retorne APENAS o conteúdo HTML limpo, sem envolver em tags ```html ... ``` e sem as tags estruturais globais (como <html>, <head> ou <body>). Comece direto no conteúdo do artigo."
+            
+            "5. TEXTO E DIALÉTICA:\n"
+            "   - Adote um tom encorajador, extremamente didático (estilo professor de cursinho focado em aprovação).\n"
+            "   - Explique brevemente o que o candidato precisa priorizar em cada tópico do edital (o que mais cai).\n"
+            "   - Use parágrafos curtos (máximo 4 linhas) e destaque termos importantes com <strong>.\n\n"
+            
             "Formato de Saida Obrigatorio:\n"
-            "Retorne exclusivamente um objeto JSON estruturado com a seguinte estrutura de chaves (nao use blocos de marcacao markdown):\n"
+            "Retorne exclusivamente um objeto JSON estruturado com a seguinte estrutura de chaves (nao use blocos de marcacao markdown e comece direto com a chave):\n"
             "- 'title': Titulo atraente, focado em cliques (CTR elevado).\n"
             "- 'keyword': A palavra-chave em foco para indexacao.\n"
             "- 'meta_description': Resumo de SEO com limite rigoroso de 145 caracteres.\n"
             "- 'tags': Palavras-chave de indexacao separadas apenas por virgulas.\n"
-            "- 'content_html': O corpo completo do artigo utilizando apenas tags <p> para separar os paragrafos. Nao utilize tags de cabecalho como h1, h2 ou h3 no meio do texto."
+            "- 'content_html': O corpo completo do artigo contendo a introdução unificada com o texto principal e a cobertura completa e sequencial dos tópicos do edital utilizando as tags <h2> bordeaux e <h3> configuradas nas regras acima."
         )
-
         try:
             # Forca o motor do Gemini a estruturar a saida estritamente em formato JSON valido
             config_saida = {"response_mime_type": "application/json"}
