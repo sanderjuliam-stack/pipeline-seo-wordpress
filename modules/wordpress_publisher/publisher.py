@@ -39,11 +39,15 @@ class WordPressPublisher:
                 dados = resposta.json()
                 requests.post(f"{url_media}/{dados['id']}", json={"alt_text": alt_text}, auth=self.auth)
                 return dados['id'], dados['source_url']
+            else:
+                print(f"⚠️ O WordPress rejeitou o upload! Status Code: {resposta.status_code}")
+                print(f"📄 Resposta do WordPress: {resposta.text}")
+
         except Exception as e:
             print(f"❌ Erro no upload da imagem: {e}")
         return None, None
 
-    def publicar_artigo(self, titulo, texto_gemini, keyword, metadesc, id_categoria=1591):
+    def publicar_artigo(self, titulo, texto_gemini, keyword, metadesc, id_categoria=1):
         print("\n🚀 [PUBLISHER] Iniciando Pipeline de Transmissão...")
         
         nome_imagem = input("👉 Nome da imagem de destaque (Capa) em 'repo_thumbs': ").strip()

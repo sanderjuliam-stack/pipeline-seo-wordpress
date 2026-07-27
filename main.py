@@ -2,30 +2,74 @@
 import os
 import sys
 
-# Garante que o Python enxergue a pasta raiz e a pasta modules corretamente
-caminho_raiz = os.path.dirname(os.path.abspath(__file__))
-if caminho_raiz not in sys.path:
-    sys.path.insert(0, caminho_raiz)
+# Garante o mapeamento de caminhos
+caminho_deste_arquivo = os.path.abspath(__file__)
+if os.path.dirname(caminho_deste_arquivo) not in sys.path:
+    sys.path.insert(0, os.path.dirname(caminho_deste_arquivo))
 
-# Importações limpas e diretas das classes
 from modules.content_analyzer.analyzer import ContentAnalyzer
 from modules.wordpress_publisher.publisher import WordPressPublisher
 
-def rodar_pipeline_automacao():
-    print("🚀 Inicializando Monólito Modular de Automação...")
+# Função menu para escolha de templates
+def exibir_menu_templates() -> str:
+    print("\n" + "="*50)
+    print("🤖 CONFIGURAÇÃO DO PIPELINE DE ARTIGOS")
+    print("="*50)
+    print("Qual tipo de artigo você gostaria de gerar? Digite o número correspondente:")
+    print("1 - Leitura edital")
+    print("2 - Edital -> prova objetiva")
+    print("3 - Edital -> prova discursiva")
+    print("4 - Giro de Atualidades")
+    print("="*50)
     
+    # Dicionário que mapeia o número digitado para o nome real do arquivo .txt
+    mapeamento = {
+        "1": "leitura_edital",
+        "2": "edital_objetiva",
+        "3": "edital_discursiva",
+        "4": "giro_atualidades"
+    }
+    
+    while True:
+        # Corrigido aqui para mostrar de 1 a 4
+        opcao = input("👉 Escolha uma opção (1, 2, 3, 4 ou 5): ").strip()
+        if opcao in mapeamento:
+            return mapeamento[opcao]
+        print("❌ Opção inválida! Por favor, digite apenas o número correspondente.")
+
+# Função iniciar pipeline
+def rodar_pipeline_automacao(template_escolhido):
+    print("\n🧠 [Módulo Analyzer] Processando conteúdo direto do Analyzer...")
+
     # 1. Instancia os módulos independentes
     analyzer = ContentAnalyzer(usar_mock=False)
     publisher = WordPressPublisher()
-    
-    # 2. Executa o processamento (o próprio analyzer já sabe onde o PDF está)
-    print("\n🧠 [Módulo Analyzer] Processando conteúdo direto do Analyzer...")
+
+    # 2. Executa o processamento correto dependendo do template
     try:
-        # Chamada sem argumentos, deixando o analyzer usar o que já está fixo nele
-        arquivo_alvo = input("defina o arquivo alvo: ")
-        resultado = analyzer.analisar_e_estruturar(arquivo_principal=arquivo_alvo,diretorio=None) 
+        if template_escolhido == "giro_atualidades":
+            nome_pdf_giro = input("👉 Digite o nome do PDF do Giro em 'repo_giros' (ex: mercado_carbono.pdf): ").strip()
+            print(f"\n⚡ Inicializando análise do Giro com o template: [{template_escolhido}]...")
+            
+            # Executa apenas a análise do Giro
+            resultado = analyzer.analisar_atualidades(
+                arquivo_giro=nome_pdf_giro,
+                template=template_escolhido
+            )
+        else:
+            # Executa a análise padrão de Editais
+            arquivo_alvo = input("👉 Defina o arquivo PDF do Edital alvo (ex: edital.pdf): ").strip()
+            print(f"\n⚡ Inicializando análise do Edital com o template: [{template_escolhido}]...")
+
+            resultado = analyzer.analisar_e_estruturar(
+                arquivo_principal=arquivo_alvo,
+                template=template_escolhido
+            ) 
+        
+        print("\n🎉 Conteúdo estruturado com sucesso pelo Gemini!")
         print(f"📌 Título Otimizado Gerado: '{resultado['title']}'")
         print(f"🏷️ Tags recomendadas: {resultado.get('tags')}")
+
     except Exception as e:
         print(f"❌ Erro ao processar dados com o Gemini: {e}")
         return
@@ -42,14 +86,15 @@ def rodar_pipeline_automacao():
 
         print("\n" + "="*60)
         print("🎉 PIPELINE EXECUTADO COM SUCESSO NO MONÓLITO MODULAR!")
-        print(f"🔗 Acesse seu rascunho otimizado aqui: {link_post}")
+        print(f"🔗 Acesse seu rascunho osbtimizado aqui: {link_post}")
         print("="*60)
     except Exception as e:
         print(f"❌ Erro na integração/publicação com o WordPress: {e}")
 
-
+# Chamada para execução
 if __name__ == "__main__":
     print("=== 🚀 SISTEMA AUTOMATIZADO WORDPRESSER (MODO DIRETO) ===")
+    print("🚀 Inicializando Monólito Modular de Automação...")
+    template_escolhido = exibir_menu_templates()
     
-    # Dispara o ecossistema sem passar caminhos, deixando o analyzer no comando
-    rodar_pipeline_automacao()
+    rodar_pipeline_automacao(template_escolhido)
