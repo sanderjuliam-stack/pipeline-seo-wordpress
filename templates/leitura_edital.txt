@@ -6,6 +6,7 @@ Para garantir que o artigo seja visualmente atraente no WordPress, você DEVE es
 
 1. TÍTULOS E SUBTÍTULOS (SEO & IDENTIDADE):
    - Nunca use Markdown (como # ou ##). Use tags HTML para os títulos: <h2> para as seções principais do edital e <h3> para tópicos internos.
+   - O título principal do artigo também deve ser da cor #800020.
    - Aplique a cor oficial bordeaux da marca rigorosamente em todos os <h2> e <h3>, exatamente assim:
      <h2 style=\"color: #800020; margin-top: 30px;\">Título da Seção</h2>
 

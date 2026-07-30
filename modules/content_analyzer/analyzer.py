@@ -2,9 +2,12 @@
 import os
 import sys
 import json
+import re
 from pypdf import PdfReader
 import google.generativeai as genai
 import config
+from json_repair import repair_json
+from modules.content_analyzer.rag_manager import RAGBookManager
 
 # Garante o mapeamento de caminhos a partir da raiz do projeto para evitar falhas de importacao
 caminho_deste_arquivo = os.path.abspath(__file__)
@@ -17,9 +20,10 @@ class ContentAnalyzer:
         """
         usar_mock=True  -> Roda localmente sem gastar API (Perfeito para testar HTML/WordPress).
         usar_mock=False -> Ativa a conexao real com a API do Gemini na internet.
+
         """
         self.usar_mock = usar_mock
-        
+        self.rag_manager = RAGBookManager()
         if not self.usar_mock:
             print("🧠 [ANALYZER] Inicializando a API Real do Gemini...")
             try:
@@ -60,20 +64,32 @@ class ContentAnalyzer:
         Método interno centralizado para enviar o prompt ao Gemini, 
         tratar a resposta e decodificar o JSON com segurança.
         """
-        try:
-            config_saida = {"response_mime_type": "application/json"}
-            response = self.model.generate_content(prompt, generation_config=config_saida)
-            
-            resposta_limpa = response.text.strip()
-            if resposta_limpa.startswith("```"):
-                resposta_limpa = resposta_limpa.split("\n", 1)[1].rsplit("\n", 1)[0].strip()
-                if resposta_limpa.startswith("json"):
-                    resposta_limpa = resposta_limpa[4:].strip()
+        config_saida = {"response_mime_type": "application/json"}
 
-            return json.loads(resposta_limpa, strict=False)
-            
+        try:
+            response = self.model.generate_content(
+                prompt, generation_config=config_saida
+            )
+            resposta_limpa = response.text.strip()
+
+            # Remove delimitadores de markdown (```json ... ``` ou ``` ... ```) de forma segura
+            resposta_limpa = re.sub(
+                r"^```(?:json)?\s*", "", resposta_limpa, flags=re.IGNORECASE
+            )
+            resposta_limpa = re.sub(r"\s*```$", "", resposta_limpa)
+
+            # 1. Tenta fazer o parse nativo direto (mais rápido e limpo)
+            try:
+                return json.loads(resposta_limpa)
+            except json.JSONDecodeError:
+                # 2. Se falhar, usa o repair_json como fallback para corrigir aspas/vírgulas
+                string_reparada = repair_json(resposta_limpa)
+                return json.loads(string_reparada)
+
         except Exception as e:
-            print(f"❌ Erro ao processar resposta do Gemini: {e}")
+            print(
+                f"❌ Falha crítica no processamento da resposta do Gemini. Erro: {e}"
+            )
             raise e
 
     def analisar_e_estruturar(self, arquivo_principal: str, diretorio: str = None, template: str = "leitura_edital") -> dict:
@@ -174,7 +190,7 @@ class ContentAnalyzer:
         # Extrai de forma limpa o conteúdo textual do PDF
         texto_giro = self._extrair_texto_pdf(caminho_completo_giro)
 
-        # Define os caminhos de template de forma consistente com a classe
+        # Define os caminhos de template
         caminho_raiz = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         caminho_template = os.path.join(caminho_raiz, "templates", f"{template}.txt")
         
@@ -187,9 +203,57 @@ class ContentAnalyzer:
         # Injeta o conteúdo extraído do PDF do Giro diretamente no template
         prompt_final = prompt_base.replace("{ARQUIVO_PRINCIPAL}", texto_giro)
 
-        # Envia para processamento usando o motor de envio único que organizamos
         return self._enviar_para_gemini(prompt_final)
 
+    def analisar_dicas_portugues(self, trecho_livro: str, template: str = "dicas_portugues") -> dict:
+        """
+        Processa artigos de Dicas de Português usando a pasta 'repo_livros' como fonte teórica 
+        e o 'trecho_livro' como tema central.
+        """
+        # ----------------------------------------------------------------------
+        # CAMADA 1: MOCK
+        # ----------------------------------------------------------------------
+        if self.usar_mock:
+            print(f"\n⚡ [MOCK ACTIVE] Simulando Dicas de Português: {template}")
+            return {
+                "title": "Mock: 5 Dicas de Português para Redação e Concursos",
+                "keyword": "dicas de portugues",
+                "meta_description": "Mock de descrição de SEO para artigo de Dicas de Português.",
+                "tags": "portugues, gramatica, flavia rita",
+                "content_html": "<p>Conteúdo simulado de dicas de português para o ambiente de testes.</p>"
+            }
+
+        # ----------------------------------------------------------------------
+        # CAMADA 2: PRODUÇÃO REAL
+        # ----------------------------------------------------------------------
+        # 1. Garante que os PDFs em repo_livros estejam indexados no banco vetorial usando a instância GLOBAL
+        self.rag_manager.indexar_livros_se_necessario()
+
+        # 2. Busca RAG: Traz apenas os 4 parágrafos mais parecidos com o trecho colado
+        texto_livros_filtrado = self.rag_manager.buscar_contexto_relevante(
+            trecho_foco=trecho_livro, 
+            top_k=4
+        )
+        
+        # 3. Localiza a pasta de templates na raiz do projeto
+        caminho_atual = os.path.abspath(__file__)
+        while os.path.basename(caminho_atual) != "wordpresser-seo-pipeline":
+            caminho_atual = os.path.dirname(caminho_atual)
+        
+        caminho_template = os.path.join(caminho_atual, "templates", f"{template}.txt")
+        
+        if not os.path.exists(caminho_template):
+            raise FileNotFoundError(f"❌ O template '{template}.txt' não foi encontrado em: {caminho_template}")
+            
+        with open(caminho_template, "r", encoding="utf-8") as f:
+            prompt_base = f.read()
+
+        # 4. Injeta APENAS o contexto enxuto recuperado via RAG e o trecho foco
+        prompt_final = prompt_base.replace("{TEXTO_LIVROS}", texto_livros_filtrado)
+        prompt_final = prompt_final.replace("{TRECHO_FOCO}", trecho_livro)
+
+        print("🚀 [ANALYZER] Enviando prompt enxuto (via RAG) para o Gemini...")
+        return self._enviar_para_gemini(prompt_final)
 # ==============================================================================
 # 🧪 Bloco de Execucao de Teste Isolado
 # ==============================================================================
