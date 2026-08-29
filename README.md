@@ -1,75 +1,91 @@
-WordPresser: IA-Powered Content & SEO Automation Pipeline
+WordPresser: Multi-Model AI Content & SEO Automation Pipeline
+O WordPresser é uma pipeline inteligente de automação de conteúdo e SEO em Python, desenvolvida com uma arquitetura de múltiplos modelos especializados de IA. O sistema transforma materiais factuais brutos (como arquivos PDF de editais, apostilas e manuais) em artigos de blog altamente otimizados para SEO e conversão, publicando-os automaticamente no WordPress via REST API.
 
-O WordPresser é um pipeline inteligente de automação de conteúdo e SEO desenvolvido em Python. Ele foi projetado para transformar materiais factuais brutos (como arquivos PDF de editais e manuais) em artigos de blog ricos, visualmente atraentes e otimizados para conversão de vendas, publicando-os automaticamente no WordPress via REST API.
+Diferente de geradores de texto genéricos, o sistema emprega uma esteira de modelos direcionados para cada pilar do conteúdo e utiliza um sistema de RAG (Retrieval-Augmented Generation) alimentado por um banco de dados vetorial local (ChromaDB), garantindo rigor gramatical normativo baseado em literatura real e eliminando alucinações.
 
-Diferente de geradores de texto genéricos, este sistema utiliza técnicas avançadas de engenharia de prompt híbrido (separa estilo de dados reais) e injeção semântica estruturada de mídias (vídeos, CTAs, links internos).
+Arquitetura Multi-Modelo e RAG
+A inteligência da pipeline é dividida em três pilares especializados de IA que trabalham de forma coordenada:
 
-Arquitetura do Sistema
+Plaintext
+[ Documento PDF / Matéria ]
+         │
+         ├───> [ Modelo 1: Especialista em Questões ] (Extração e Didática de Exercícios)
+         ├───> [ Modelo 2: Especialista em Atualidades ] (Contextualização e Fatos Recentes)
+         └───> [ Modelo 3: Especialista em Gramática ]
+                      ▲
+                      │ (Consulta Semântica)
+               [ ChromaDB (RAG) ] ──> Base Vetorial de Gramática Real (Literatura Normativa)
+         │
+         ▼
+ (ContentAnalyzer / Consolidador de Payload)
+         │
+         ▼
+ (MediaInjector: Injeção de CTAs, Vídeos e Links)
+         │
+         ▼
+ (WordPressPublisher: Envio de Capas + Post via REST API)
+Os Três Modelos de IA
+Modelo de Questões: Especializado na leitura, estruturação e resolução comentada de questões de exames/provas. Foca na explicabilidade passo a passo do gabarito e fixação de conteúdo.
 
-O projeto é 100% modular, seguindo boas práticas de design de software e separação de conceitos:
+Modelo de Atualidades: Focado em contextualizar os temas abordados com fatos recentes, cenários socioeconômicos e dados históricos atualizados.
 
-[ Documento PDF ] ──> (ContentAnalyzer via PyPDF + Gemini API)
-                                    │
-                                    ▼ (JSON estruturado com HTML limpo)
-[ Parâmetros CLI ] ──> (MediaInjector: Alinhamento de blocos de conversão)
-                                    │
-                                    ▼ (Post HTML enriquecido e otimizado)
-[ Biblioteca Mídia ] ──> (WordPressPublisher: Envio de imagens + postagem via REST API)
+Modelo de Gramática (via RAG + ChromaDB): Responsável pelo refinamento linguístico, correção sintática e estilo do texto. Para evitar alucinações de regras gramaticais, este modelo consulta dinamicamente um banco vetorial no ChromaDB contendo uma base de dados de gramática normativa real. O texto gerado é fundamentado e validado em referências reais.
 
+Módulos do Sistema
+ContentAnalyzer: Orquestra as chamadas para as APIs generativas (Google Gemini) e aplica as regras do RAG antes de consolidar os dados em um payload JSON limpo e validado.
 
-ContentAnalyzer: Extrai os dados factuais do PDF e envia para a API do Google Gemini, aplicando um estilo de escrita de alta conversão. Retorna um payload JSON validado.
+MediaInjector: Fatiador dinâmico de HTML que posiciona estrategicamente elementos comerciais (botão de download, chamadas para cursos, vídeos explicativos, banners e links internos de SEO) ao longo dos parágrafos.
 
-MediaInjector: Fatiador dinâmico de HTML que posiciona estrategicamente elementos comerciais (botão de download, curso, vídeos explicativos, banners e links de SEO) ao longo dos parágrafos gerados.
+WordPressPublisher: Gerencia a comunicação com a API REST do WordPress, cuidando do upload da imagem de destaque (Capa), tratamento de formatos (WEBP/PNG/JPG) e criação do rascunho com metadados de SEO do Yoast.
 
-WordPressPublisher: Gerencia a comunicação com a API REST do WordPress. Faz o upload da imagem de destaque (Capa), trata formatos de mídia (PNG/JPG/WEBP) e cria o rascunho com o SEO do Yoast estruturado.
+Diferenciais Técnicos
+RAG com ChromaDB: A base vetorial armazena trechos e regras da literatura gramatical real, permitindo resgatar o contexto exato (embeddings) para orientar o modelo de linguagem na revisão do texto.
 
-Diferenciais Técnicos (Foco em Produção)
+Pipeline Multi-Modelo Especializada: Em vez de depender de um único prompt genérico, a divisão em modelos específicos para questões, atualidades e gramática garante profundidade técnica em cada seção do post.
 
-Headless & RPA Ready: Construído como uma ferramenta de CLI (Interface de Linha de Comando) limpa, ideal para automações em servidores, tarefas agendadas (Cron) ou integração em esteiras de CI/CD.
+Headless & CLI Ready: Construído como uma ferramenta de linha de comando modular, ideal para automações em servidores, rotinas agendadas (Cron) ou esteiras de CI/CD.
 
-Prompt Híbrido Avançado: A API do Gemini recebe dados factuais de uma fonte e regras estéticas de outra, impedindo alucinações de dados nos artigos.
-
-Garantia de JSON Semântico: Força o motor generativo a retornar rigorosamente dados estruturados (Response MIME Type: JSON), eliminando quebras comuns de parsing de IA.
-
-Segurança e Isolamento: Arquivos de configuração separados das regras de negócio, facilitando a portabilidade do ambiente.
+Garantia de JSON Semântico: Força o motor generativo a retornar dados estritamente estruturados (Response MIME Type: JSON), eliminando erros de parsing.
 
 Tecnologias Utilizadas
-
 Linguagem Principal: Python 3.10+
 
 Processamento de Linguagem Natural: Google Gemini API (google-generativeai)
 
+Banco de Dados Vetorial / RAG: chromadb
+
 Leitura de Documentos: pypdf (PdfReader)
 
-Comunicação Web & HTTP: requests com autenticação segura
+Comunicação HTTP: requests com autenticação por chave de aplicativo WordPress
 
-Manipulação de Mídias: mimetypes para uploads dinâmicos de imagens no WordPress
+Manipulação de Mídias: mimetypes para gestão de uploads dinâmicos
 
 Como Executar o Projeto
+1. Configuração do Ambiente
+Clone o repositório e instale as dependências:
 
-1. Pré-requisitos
-
-Certifique-se de ter o Python instalado e uma API Key do Google Gemini, além de credenciais de aplicativo ativadas no seu WordPress.
-
-2. Configuração do Ambiente
-
-Clone o repositório e instale as dependências necessárias:
-
+Bash
 git clone https://github.com/victor00romano-lgtm/wordpresser-seo-pipeline.git
-   cd wordpresser-seo-pipeline
-   pip install -r requirements.txt
+cd wordpresser-seo-pipeline
+pip install -r requirements.txt
+2. Variáveis de Configuração
+Crie um arquivo config.py na raiz do projeto contendo suas credenciais e caminhos locais:
 
-
-3. Variáveis de Configuração
-
-Crie um arquivo config.py na raiz do projeto contendo as suas chaves confidenciais (este arquivo já está configurado no .gitignore por motivos de segurança):
-
+Python
 # config.py
 GEMINI_API_KEY = "SUA_API_KEY_DO_GEMINI"
-WP_URL = "[https://seu-blog.com](https://seu-blog.com)"
+WP_URL = "https://seu-blog.com"
 WP_USER = "seu_usuario"
 WP_APP_PASSWORD = "sua_senha_de_aplicativo_wordpress"
 PASTA_REPOSITORIO_THUMBS = "repo_thumbs"
+CHROMA_DB_DIR = "chroma_db"
+3. Executando a Pipeline
+Inicie a execução da esteira pelo terminal:
+
+Bash
+python main.py
+Licença
+Este projeto está licenciado sob a Licença MIT - veja o arquivo LICENSE para mais detalhes.
 
 
 4. Executando a Automação
